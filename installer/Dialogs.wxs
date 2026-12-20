@@ -50,8 +50,7 @@
       <DialogRef Id="CancelDlg" />
 
       <InstallUISequence>
-        <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND CHILD = &quot;&quot;" />
-        <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND CHILD &lt;&gt; &quot;&quot; AND PIN = &quot;&quot;" />
+        <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND (CHILD = &quot;&quot; OR PIN = &quot;&quot;)" />
       </InstallUISequence>
     </UI>
   </Fragment>
