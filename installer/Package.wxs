@@ -5,7 +5,7 @@
     "KidGuard Setup", runs "kidguard install" once, and on MSI uninstall removes only the setup copy: Add/Remove Programs
     can never be used to get around the parent PIN.
   -->
-  <Package Name="KidGuard Setup" Manufacturer="KidGuard" Version="$(var.Version)" Language="1033"
+  <Package Name="KidGuard" Manufacturer="KidGuard" Version="$(var.Version)" Language="1033"
            UpgradeCode="3F6C1B9A-5D27-4C0E-8B1A-7E4D92A0C511" Scope="perMachine" Compressed="yes">
 
     <MajorUpgrade DowngradeErrorMessage="A newer KidGuard setup is already installed." />

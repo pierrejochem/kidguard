@@ -50,6 +50,9 @@
 
       <DialogRef Id="CancelDlg" />
 
+      <!-- the library ExitDialog has no action of its own: without this Finish does nothing -->
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+
       <InstallUISequence>
         <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND (CHILD = &quot;&quot; OR PIN = &quot;&quot;)" />
       </InstallUISequence>
