@@ -217,7 +217,12 @@ public static class Installer
         Enforcer.SetLogonNotice(null);
         foreach (var kind in new[] { "Minimal", "Network" })
             try { Registry.LocalMachine.DeleteSubKey($@"SYSTEM\CurrentControlSet\Control\SafeBoot\{kind}\{ServiceName}", false); } catch { }
-        var cmd = $"/c ping -n 4 127.0.0.1 >nul & sc.exe stop {ServiceName} & ping -n 3 127.0.0.1 >nul & sc.exe delete {ServiceName}" +
+        // The service must really be gone before the tombstone (registry key) is deleted: a still-running service would see
+        // the tombstone vanish plus a missing service entry and heal itself back. So: stop, wait, kill the process if it
+        // survived, delete, remove folders (twice: the exe may still be locked the first time), and only then the key.
+        var cmd = $"/c ping -n 4 127.0.0.1 >nul & sc.exe stop {ServiceName} & ping -n 6 127.0.0.1 >nul" +
+                  $" & taskkill /f /fi \"SERVICES eq {ServiceName}\" >nul 2>&1 & ping -n 3 127.0.0.1 >nul & sc.exe delete {ServiceName}" +
+                  $" & rmdir /s /q \"{InstallDir}\" & rmdir /s /q \"{Store.Data}\" & ping -n 4 127.0.0.1 >nul" +
                   $" & rmdir /s /q \"{InstallDir}\" & rmdir /s /q \"{Store.Data}\" & reg delete HKLM\\{Store.RegPath} /f";
         Process.Start(new ProcessStartInfo("cmd.exe", cmd) { UseShellExecute = false, CreateNoWindow = true });
         return "Uninstalling. Boot hardening (if you used --harden-boot) is not reverted: run 'reagentc /enable' yourself.";
