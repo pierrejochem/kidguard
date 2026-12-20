@@ -1,0 +1,68 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    This MSI is a bootstrapper. KidGuard installs itself (service, watchdog, locked-down folder) when it is run with
+    "install"; only "kidguard uninstall" (PIN checked) may remove it. So the MSI ships a SETUP COPY of kidguard.exe into
+    "KidGuard Setup", runs "kidguard install" once, and on MSI uninstall removes only the setup copy: Add/Remove Programs
+    can never be used to get around the parent PIN.
+  -->
+  <Package Name="KidGuard Setup" Manufacturer="KidGuard" Version="$(var.Version)" Language="1033"
+           UpgradeCode="3F6C1B9A-5D27-4C0E-8B1A-7E4D92A0C511" Scope="perMachine" Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer KidGuard setup is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Launch Condition="VersionNT64 &gt;= 603" Message="KidGuard needs 64-bit Windows 10 or 11." />
+
+    <Property Id="CHILD" Secure="yes" />
+    <Property Id="PIN" Secure="yes" Hidden="yes" />
+    <Property Id="PIN2" Secure="yes" Hidden="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="SETUPDIR" Name="KidGuard Setup" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuDir" Name="KidGuard" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="SetupFiles" Directory="SETUPDIR">
+      <Component Guid="*">
+        <File Id="KidGuardExe" Source="$(var.ExePath)" KeyPath="yes" />
+      </Component>
+      <Component Guid="*">
+        <File Id="ReadmeFile" Source="$(var.ReadmePath)" Name="README.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="MenuShortcuts" Directory="MenuDir">
+      <Component Guid="*">
+        <Shortcut Id="TerminalShortcut" Name="KidGuard command line" Target="[SystemFolder]cmd.exe"
+                  Arguments="/k &quot;cd /d [SETUPDIR] &amp;&amp; kidguard.exe help&quot;" WorkingDirectory="SETUPDIR"
+                  Description="Run kidguard commands (right-click, Run as administrator)" />
+        <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\KidGuardSetup" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="KidGuard" Level="1">
+      <ComponentGroupRef Id="SetupFiles" />
+      <ComponentGroupRef Id="MenuShortcuts" />
+    </Feature>
+
+    <!-- The real installation. Deferred + not impersonated = runs as SYSTEM, so it is elevated. The PIN is a hidden
+         property (kept out of the msiexec log) and only appears on this short-lived command line. A failing install
+         (wrong account, no second admin, ...) makes the MSI roll back. -->
+    <CustomAction Id="RunKidGuardInstall" Directory="SETUPDIR"
+                  ExeCommand="&quot;[SETUPDIR]kidguard.exe&quot; install --child &quot;[CHILD]&quot; --pin &quot;[PIN]&quot;"
+                  Execute="deferred" Impersonate="no" Return="check" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RunKidGuardInstall" Before="InstallFinalize" Condition="NOT Installed AND NOT REMOVE" />
+    </InstallExecuteSequence>
+
+    <!-- Silent installs must pass CHILD and PIN. -->
+    <Launch Condition="Installed OR UILevel &gt;= 4 OR (CHILD &lt;&gt; &quot;&quot; AND PIN &lt;&gt; &quot;&quot;)"
+            Message="Silent install needs CHILD=&lt;account&gt; and PIN=&lt;at least 6 characters&gt;." />
+
+    <UIRef Id="KidGuardUI" />
+  </Package>
+</Wix>

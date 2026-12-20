@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+*.user
+.vs/
+.idea/
+*.pdb
+/.openidea/
+*.msi
+wixobj
+installer/obj/
+installer/bin/

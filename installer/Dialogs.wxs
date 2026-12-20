@@ -1,0 +1,58 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- One page: child account + parent PIN. Install is refused (with a hint) until the account is filled in and both PIN fields match.
+       (Windows Installer conditions have no string-length test, so the 6-character minimum is enforced by "kidguard install"
+       and shown in the text; a shorter PIN makes the install roll back.) -->
+  <Fragment>
+    <UI Id="KidGuardUI">
+      <TextStyle Id="Kg_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="Kg_Font_Title" FaceName="Tahoma" Size="12" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="Kg_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="ExitDialog" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="WaitForCostingDlg" />
+
+      <Dialog Id="KgSetupDlg" Width="370" Height="270" Title="KidGuard Setup" NoMinimize="yes">
+        <Control Id="Title" Type="Text" X="15" Y="10" Width="340" Height="20" Transparent="yes" NoPrefix="yes" Text="{\Kg_Font_Title}Protect a child account" />
+        <Control Id="Intro" Type="Text" X="15" Y="36" Width="340" Height="60" Transparent="yes" NoPrefix="yes"
+                 Text="Run this setup from a PARENT administrator account. The child account must be a standard user (it is removed from Administrators), and at least one other administrator must exist. Without the parent PIN KidGuard cannot be changed or uninstalled: keep it safe." />
+        <Control Id="ChildLabel" Type="Text" X="15" Y="104" Width="150" Height="12" Transparent="yes" NoPrefix="yes" Text="Child account name:" />
+        <Control Id="ChildEdit" Type="Edit" X="15" Y="118" Width="200" Height="16" Property="CHILD" />
+        <Control Id="PinLabel" Type="Text" X="15" Y="146" Width="250" Height="12" Transparent="yes" NoPrefix="yes" Text="Parent PIN (at least 6 characters):" />
+        <Control Id="PinEdit" Type="Edit" X="15" Y="160" Width="200" Height="16" Property="PIN" Password="yes" />
+        <Control Id="Pin2Label" Type="Text" X="15" Y="184" Width="150" Height="12" Transparent="yes" NoPrefix="yes" Text="Repeat PIN:" />
+        <Control Id="Pin2Edit" Type="Edit" X="15" Y="198" Width="200" Height="16" Property="PIN2" Password="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="Install">
+          <Publish Event="EndDialog" Value="Return" Order="1" Condition="CHILD &lt;&gt; &quot;&quot; AND PIN &lt;&gt; &quot;&quot; AND PIN = PIN2" />
+          <Publish Event="SpawnDialog" Value="KgBadInputDlg" Order="2" Condition="CHILD = &quot;&quot; OR PIN = &quot;&quot; OR NOT (PIN = PIN2)" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="KgBadInputDlg" Width="260" Height="85" Title="KidGuard Setup">
+        <Control Id="Msg" Type="Text" X="15" Y="12" Width="230" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="Enter the child account name and the same PIN twice (at least 6 characters)." />
+        <Control Id="Ok" Type="PushButton" X="102" Y="60" Width="56" Height="17" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <DialogRef Id="CancelDlg" />
+
+      <InstallUISequence>
+        <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND CHILD = &quot;&quot;" />
+        <Show Dialog="KgSetupDlg" After="MigrateFeatureStates" Condition="NOT Installed AND CHILD &lt;&gt; &quot;&quot; AND PIN = &quot;&quot;" />
+      </InstallUISequence>
+    </UI>
+  </Fragment>
+</Wix>
