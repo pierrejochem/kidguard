@@ -3,11 +3,11 @@
        (Windows Installer conditions have no string-length test, so the 6-character minimum is enforced by "kidguard install"
        and shown in the text; a shorter PIN makes the install roll back.) -->
   <Fragment>
+    <WixVariable Id="WixUICostingPopupOptOut" Value="1" />
     <UI Id="KidGuardUI">
       <TextStyle Id="Kg_Font_Normal" FaceName="Tahoma" Size="8" />
       <TextStyle Id="Kg_Font_Title" FaceName="Tahoma" Size="12" Bold="yes" />
       <Property Id="DefaultUIFont" Value="Kg_Font_Normal" />
-      <WixVariable Id="WixUICostingPopupOptOut" Value="1" />
 
       <DialogRef Id="ErrorDlg" />
       <DialogRef Id="FatalError" />
