@@ -53,7 +53,7 @@
          (wrong account, no second admin, ...) makes the MSI roll back. -->
     <CustomAction Id="RunKidGuardInstall" Directory="SETUPDIR"
                   ExeCommand="&quot;[SETUPDIR]kidguard.exe&quot; install --child &quot;[CHILD]&quot; --pin &quot;[PIN]&quot;"
-                  Execute="deferred" Impersonate="no" Return="check" />
+                  Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
 
     <InstallExecuteSequence>
       <Custom Action="RunKidGuardInstall" Before="InstallFinalize" Condition="NOT Installed AND NOT REMOVE" />
