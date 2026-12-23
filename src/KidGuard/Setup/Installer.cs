@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -140,11 +142,44 @@ public static class Installer
 
     static void HardenService() => Run("sc.exe", "sdset", ServiceName, HardSddl);
 
+    // Defined as XML because schtasks flags cannot switch off the battery restrictions (on by default, so a laptop
+    // on battery would never run the watchdog). The time limit only ends a truly hung run, which would otherwise block
+    // all later ones for 72 h; it is long on purpose, a starved machine can take 20 minutes for one run.
     static void EnsureTask()
     {
-        if (Run("schtasks.exe", "/query", "/tn", TaskName).Code == 0) return;
-        Run("schtasks.exe", "/create", "/tn", TaskName, "/tr", $"\"{InstallExe}\" --watchdog",
-            "/sc", "minute", "/mo", "1", "/ru", "SYSTEM", "/rl", "HIGHEST", "/f");
+        var xml = $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <Triggers>
+                <BootTrigger />
+                <TimeTrigger>
+                  <Repetition><Interval>PT1M</Interval></Repetition>
+                  <StartBoundary>2000-01-01T00:00:00</StartBoundary>
+                </TimeTrigger>
+              </Triggers>
+              <Principals>
+                <Principal id="System"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal>
+              </Principals>
+              <Settings>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <StartWhenAvailable>true</StartWhenAvailable>
+                <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>
+              </Settings>
+              <Actions Context="System">
+                <Exec><Command>{SecurityElement.Escape(InstallExe)}</Command><Arguments>--watchdog</Arguments></Exec>
+              </Actions>
+            </Task>
+            """;
+        var file = Path.Combine(Store.Data, "watchdog-task.xml");   // admin/SYSTEM only folder, not %TEMP%
+        try
+        {
+            File.WriteAllText(file, xml, Encoding.Unicode);
+            var r = Run("schtasks.exe", "/create", "/tn", TaskName, "/xml", file, "/f");
+            if (r.Code != 0) Store.Log("Watchdog task could not be created: " + r.Output.Trim());
+        }
+        finally { try { File.Delete(file); } catch { } }
     }
 
     /// Keep the service running in Safe Mode too.
