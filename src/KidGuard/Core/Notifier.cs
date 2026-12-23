@@ -103,8 +103,8 @@ public static class Notifier
     static async Task SendWebPush(Notification n, string vPriv, string vPub, PushSub[] subs, int pending)
     {
         var payload = JsonSerializer.SerializeToUtf8Bytes(new { title = n.Title, body = n.Body, badge = pending });
-        var host = new string(Environment.MachineName.ToLowerInvariant().Where(c => char.IsAsciiLetterOrDigit(c) || c == '-').ToArray());
-        var subject = "https://" + (host.Length > 0 ? host : "kidguard") + ".local";   // VAPID contact URL, never contacted
+        // VAPID contact, never contacted. Apple answers 403 BadJwtToken for a ".local" URL; this form also sends no machine name.
+        const string subject = "mailto:kidguard@example.com";
         bool urgent = n.Priority is "high" or "urgent";
         string? topic = urgent ? null : WebPush.B64(SHA256.HashData(Encoding.UTF8.GetBytes(n.Title)))[..22];   // collapse repeats of low-priority kinds
         foreach (var sub in subs)
